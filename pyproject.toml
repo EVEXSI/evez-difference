@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "evez-difference"
-version = "0.1.0"
+version = "0.4.0"
 description = "EVEZ DIFFERENCE - sell the smallest experiment that exposes a consequential software regression. Exomartyric authentication: verification asks whether an answer matches the data; authentication asks whether the data represents the intended system."
 readme = "README.md"
 requires-python = ">=3.10"

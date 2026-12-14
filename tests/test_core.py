@@ -11,7 +11,7 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from evez_difference import cli, court, diacritic, difference, exomartyric, receipts
+from evez_difference import cli, court, diacritic, difference, exomartyric, receipts, genesis
 
 
 class TestDiacritic(unittest.TestCase):
@@ -158,3 +158,21 @@ class TestCli(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestGenesis(unittest.TestCase):
+    def test_antithetic_genesis_finds_the_one_question(self):
+        import random as _r
+        rng = _r.Random(42)
+        truth = {x: rng.random() < 0.5 for x in range(64)}
+        poisoned = dict(truth)
+        poisoned[13] = not truth[13]; poisoned[41] = not truth[41]; poisoned[57] = not truth[57]
+        evidence = [(x, poisoned[x]) for x in range(64) if x not in (13, 41, 57)]
+        res = genesis.falsify(evidence, truth, 6)
+        self.assertEqual(res["disagreement_set_size"], 3)
+        self.assertIn(res["adjudication"]["verdict"], ("RIVAL PREVAILS", "RECONVICTED"))
+        self.assertIsNotNone(res["adjudication"]["question"])
+
+    def test_genesis_requires_evidence(self):
+        with self.assertRaises(Exception):
+            genesis.genesis([], 4)
