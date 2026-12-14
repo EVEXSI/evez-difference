@@ -26,6 +26,8 @@ def genesis(evidence: list[tuple[int, bool]], n_bits: int,
     Returns the rival law, the disagreement set with the reconstruction, and
     the ONE targeted question that discriminates them.
     """
+    if not evidence:
+        raise ValueError("no evidence supplied: an antithesis from nothing is unfalsifiable")
     rng = random.Random(seed)
     n_states = 1 << n_bits
     seen = {x for x, _ in evidence}
