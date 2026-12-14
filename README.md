@@ -58,4 +58,20 @@ rebuilt standalone) and the EXOMARTYRIC AUTHENTICATION research record of
 2026-12-12. Scientific priority is not claimed; see Barr, Harman, McMinn, Shahbaz
 and Yoo (2015), *The Oracle Problem in Software Testing*, IEEE TSE.
 
-MIT License. (c) 2026 Steven V. Crawford-Maggard / EvezArt.
+MIT License. (c) 2026 Steven V. Crawford-Maggard / EvezArt.\n
+## COURT — witness independence (the intelligence-grade surface)
+
+`evez-difference court --witness alpha=w1:obs --witness bravo=w2:obs --witness charlie=w3:obs --domain int:0:69`
+
+Three witnesses presented, two effective: streams agreeing on >=99.9% of the
+domain are one witness wearing multiple badges. Emits `COURT_CERTIFICATE.md`.
+This is the artifact for contested-evidence adjudication: audit firms, OSINT
+shops, analysis units.
+
+## Value rails
+
+Every report is sealed into a local hash-chained receipt ledger
+(`receipts.jsonl`, tamper-evident, `verify_chain`). `evez-difference anchor`
+compiles the chain into a Merkle root plus **unsigned** EIP-1559 and OP_RETURN
+templates — no keys, no signing, no broadcast. See `docs/SALES.md` for tiers
+(fiat and crypto-denominated; settlement addresses are publisher-side).
