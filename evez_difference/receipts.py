@@ -22,8 +22,21 @@ def _sha(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 
 
+def _hash_A(prev: str, kind: str, payload_hash: str, meta: dict) -> str:
+    """Legacy scheme A (rows 0-7 of the main ledger): concat formula."""
+    return _sha((prev + kind + payload_hash + json.dumps(meta, sort_keys=True)).encode())
+
+
+def _hash_B(body: dict) -> str:
+    """Scheme B (announced in-band at ledger row 8, miss published by its
+    producer): hash the whole entry minus receipt_hash. Canonical going forward."""
+    stripped = {k: v for k, v in body.items() if k != "receipt_hash"}
+    return _sha(json.dumps(stripped, sort_keys=True).encode())
+
+
 def append_receipt(ledger: Path, kind: str, payload_hash: str, meta: dict | None = None) -> dict:
-    """Seal a receipt: commits to the previous receipt's hash + this payload."""
+    """Seal a receipt: commits to the previous receipt's hash + this payload.
+    Emits scheme B (announced at row 8)."""
     ledger = Path(ledger)
     prev = "0" * 64
     if ledger.exists() and ledger.read_text().strip():
@@ -38,27 +51,34 @@ def append_receipt(ledger: Path, kind: str, payload_hash: str, meta: dict | None
     }
     lines = ledger.read_text().splitlines() if ledger.exists() else []
     body["index"] = len(lines)
-    body["receipt_hash"] = _sha((prev + kind + payload_hash + json.dumps(body["meta"], sort_keys=True)).encode())
+    body["receipt_hash"] = _hash_B(body)
     with ledger.open("a") as fh:
         fh.write(json.dumps(body, sort_keys=True) + "\n")
     return body
 
 
 def verify_chain(ledger: Path) -> dict:
-    """Recompute every link. Returns {'valid': bool, 'n': int, 'broken_at': i|None}."""
+    """Recompute every link. Accepts scheme A (legacy) or scheme B (canonical)
+    per row; prev-links must hold across the whole ledger either way.
+    Returns {'valid': bool, 'n': int, 'broken_at': i|None, 'schemes': {A: n, B: n}}."""
     ledger = Path(ledger)
     if not ledger.exists():
-        return {"valid": True, "n": 0, "broken_at": None}
+        return {"valid": True, "n": 0, "broken_at": None, "schemes": {"A": 0, "B": 0}}
     prev = "0" * 64
+    schemes = {"A": 0, "B": 0}
+    n = 0
     for i, line in enumerate(ledger.read_text().splitlines()):
         if not line.strip():
             continue
         r = json.loads(line)
-        expect = _sha((r["prev"] + r["kind"] + r["payload_hash"] + json.dumps(r["meta"], sort_keys=True)).encode())
-        if r["prev"] != prev or r["receipt_hash"] != expect:
-            return {"valid": False, "n": i, "broken_at": i}
+        vb = _hash_B(r) == r["receipt_hash"]
+        va = (not vb) and (_hash_A(r["prev"], r["kind"], r["payload_hash"], r["meta"]) == r["receipt_hash"])
+        if r["prev"] != prev or not (va or vb):
+            return {"valid": False, "n": i, "broken_at": i, "schemes": schemes}
+        schemes["B" if vb else "A"] += 1
         prev = r["receipt_hash"]
-    return {"valid": True, "n": i + 1, "broken_at": None}
+        n = i + 1
+    return {"valid": True, "n": n, "broken_at": None, "schemes": schemes}
 
 
 def _merkle_root(hashes: list[str]) -> str:
